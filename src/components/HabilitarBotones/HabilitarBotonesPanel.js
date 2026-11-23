@@ -5,6 +5,7 @@ import { Button } from "primereact/button";
 import { Dialog } from "primereact/dialog";
 import { Toast } from "primereact/toast";
 import { InputText } from "primereact/inputtext";
+import { Dropdown } from "primereact/dropdown";
 import { ProgressSpinner } from "primereact/progressspinner";
 import { InputSwitch } from "primereact/inputswitch";
 import { DataTable } from "primereact/datatable";
@@ -36,6 +37,15 @@ import QRSessionPanel from "./qr/QRSessionPanel.js";
 import QRScreenRegisterDialog from "./qr/QRScreenRegisterDialog.js";
 import QRSyncDialog from "./qr/QRSyncDialog.js";
 import QRDisplayDialog from "./qr/QRDisplayDialog.js";
+import {
+  actualizarContacto,
+  cargarContactosIniciales,
+  crearContacto,
+  eliminarContacto,
+  listarContactos,
+  normalizarNumeroWhatsapp,
+  validarContacto,
+} from "../../services/contactosService";
 
 const normalizarDni = (valor) => String(valor || "").replace(/\D/g, "");
 
@@ -70,6 +80,14 @@ const delegadoFormInicial = {
     eliminar: false,
   },
   observaciones: "",
+};
+
+const contactoFormInicial = {
+  referencia: "",
+  numero: "",
+  tipo: "whatsapp",
+  orden: 1,
+  activo: true,
 };
 
 const camposDni = ["dni", "DNI", "documento", "Documento", "cuil", "CUIL"];
@@ -282,6 +300,20 @@ const HabilitarBotonesPanel = () => {
   const [searchingDelegado, setSearchingDelegado] = useState(false);
   const [editingDelegadoId, setEditingDelegadoId] = useState(null);
   const [delegadoForm, setDelegadoForm] = useState(delegadoFormInicial);
+
+  /* =====================================================
+     MEDIOS DE CONTACTO
+     ===================================================== */
+
+  const [visibleDialogContactos, setVisibleDialogContactos] = useState(false);
+  const [contactos, setContactos] = useState([]);
+  const [loadingContactos, setLoadingContactos] = useState(false);
+  const [savingContacto, setSavingContacto] = useState(false);
+  const [cargandoContactosIniciales, setCargandoContactosIniciales] =
+    useState(false);
+  const [contactoFormVisible, setContactoFormVisible] = useState(false);
+  const [editingContactoId, setEditingContactoId] = useState(null);
+  const [contactoForm, setContactoForm] = useState(contactoFormInicial);
 
   const adminActual = useMemo(() => {
     try {
@@ -606,6 +638,171 @@ const HabilitarBotonesPanel = () => {
         summary: "Error",
         detail: "No se pudo eliminar la autorización.",
       });
+    }
+  };
+
+  const cargarContactosAdmin = useCallback(async () => {
+    setLoadingContactos(true);
+    try {
+      setContactos(await listarContactos());
+    } catch (error) {
+      console.error("Error al cargar contactos:", error);
+      toast.current?.show({
+        severity: "error",
+        summary: "Error",
+        detail: "No se pudieron cargar los medios de contacto.",
+      });
+    } finally {
+      setLoadingContactos(false);
+    }
+  }, []);
+
+  const abrirDialogContactos = () => {
+    setVisibleDialogContactos(true);
+    cargarContactosAdmin();
+  };
+
+  const abrirNuevoContacto = () => {
+    const siguienteOrden = contactos.reduce(
+      (maximo, contacto) => Math.max(maximo, Number(contacto.orden) || 0),
+      0
+    ) + 1;
+
+    setEditingContactoId(null);
+    setContactoForm({ ...contactoFormInicial, orden: siguienteOrden });
+    setContactoFormVisible(true);
+  };
+
+  const editarContacto = (contacto) => {
+    setEditingContactoId(contacto.id);
+    setContactoForm({
+      referencia: contacto.referencia || "",
+      numero: normalizarNumeroWhatsapp(contacto.numero),
+      tipo: contacto.tipo || "whatsapp",
+      orden: Number(contacto.orden) || 1,
+      activo: contacto.activo === true,
+    });
+    setContactoFormVisible(true);
+  };
+
+  const actualizarContactoCampo = (campo, valor) => {
+    setContactoForm((prev) => ({
+      ...prev,
+      [campo]: campo === "numero" ? normalizarNumeroWhatsapp(valor) : valor,
+    }));
+  };
+
+  const mostrarErroresContacto = (errores) => {
+    const primerError = Object.values(errores)[0];
+    if (!primerError) return;
+
+    toast.current?.show({
+      severity: "warn",
+      summary: "Datos incompletos",
+      detail: primerError,
+    });
+  };
+
+  const guardarContacto = async () => {
+    const datos = {
+      ...contactoForm,
+      numero: normalizarNumeroWhatsapp(contactoForm.numero),
+      orden: Number(contactoForm.orden),
+      activo: contactoForm.activo === true,
+    };
+    const errores = validarContacto(datos);
+
+    if (Object.keys(errores).length > 0) {
+      mostrarErroresContacto(errores);
+      return;
+    }
+
+    setSavingContacto(true);
+    try {
+      if (editingContactoId) {
+        await actualizarContacto(editingContactoId, datos);
+      } else {
+        await crearContacto(datos);
+      }
+
+      await cargarContactosAdmin();
+      setContactoFormVisible(false);
+      setEditingContactoId(null);
+      setContactoForm(contactoFormInicial);
+      toast.current?.show({
+        severity: "success",
+        summary: editingContactoId ? "Contacto actualizado" : "Contacto creado",
+        detail: "El medio de contacto fue guardado correctamente.",
+      });
+    } catch (error) {
+      console.error("Error al guardar contacto:", error);
+      mostrarErroresContacto(error.validationErrors || {});
+      if (!error.validationErrors) {
+        toast.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: "No se pudo guardar el medio de contacto.",
+        });
+      }
+    } finally {
+      setSavingContacto(false);
+    }
+  };
+
+  const eliminarMedioContacto = async (contacto) => {
+    if (
+      !window.confirm(
+        `¿Eliminar el contacto “${contacto.referencia}” (${contacto.numero})?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      await eliminarContacto(contacto.id);
+      await cargarContactosAdmin();
+      toast.current?.show({
+        severity: "success",
+        summary: "Contacto eliminado",
+        detail: "El medio de contacto fue eliminado.",
+      });
+    } catch (error) {
+      console.error("Error al eliminar contacto:", error);
+      toast.current?.show({
+        severity: "error",
+        summary: "Error",
+        detail: "No se pudo eliminar el medio de contacto.",
+      });
+    }
+  };
+
+  const cargarContactosDeInicio = async () => {
+    if (cargandoContactosIniciales) return;
+    setCargandoContactosIniciales(true);
+    try {
+      const resultado = await cargarContactosIniciales();
+      await cargarContactosAdmin();
+
+      toast.current?.show({
+        severity: resultado.insertados > 0 ? "success" : "info",
+        summary:
+          resultado.insertados > 0
+            ? "Contactos iniciales cargados"
+            : "La colección ya tiene contactos",
+        detail:
+          resultado.insertados > 0
+            ? `Se cargaron ${resultado.insertados} medios sin duplicar registros.`
+            : "No se insertaron datos para evitar duplicados.",
+      });
+    } catch (error) {
+      console.error("Error al cargar contactos iniciales:", error);
+      toast.current?.show({
+        severity: "error",
+        summary: "Error",
+        detail: "No se pudieron cargar los contactos iniciales.",
+      });
+    } finally {
+      setCargandoContactosIniciales(false);
     }
   };
 
@@ -1646,6 +1843,13 @@ const HabilitarBotonesPanel = () => {
           severity="info"
           onClick={abrirDialogDelegados}
         />
+
+        <Button
+          label="Medios de contacto"
+          icon="pi pi-phone"
+          severity="success"
+          onClick={abrirDialogContactos}
+        />
       </div>
 
       {/* MODAL GESTION DELEGADOS */}
@@ -2047,6 +2251,209 @@ const HabilitarBotonesPanel = () => {
               />
             </DataTable>
           </div>
+        </section>
+      </Dialog>
+
+      {/* MODAL MEDIOS DE CONTACTO */}
+      <Dialog
+        header="Medios de contacto"
+        visible={visibleDialogContactos}
+        style={{ width: "min(960px, 96vw)" }}
+        modal
+        onHide={() => setVisibleDialogContactos(false)}
+      >
+        <section className={styles.contactosPanel}>
+          <div className={styles.contactosIntro}>
+            <div>
+              <h4>Contactos públicos de WhatsApp</h4>
+              <p>
+                Administrá los medios que se muestran en la página pública de
+                contacto. Sólo los activos y de tipo WhatsApp serán visibles.
+              </p>
+            </div>
+            <Button
+              label="Agregar contacto"
+              icon="pi pi-plus"
+              onClick={abrirNuevoContacto}
+            />
+          </div>
+
+          {contactoFormVisible && (
+            <div className={styles.contactoFormCard}>
+              <div className={styles.contactosFormHeader}>
+                <h4>{editingContactoId ? "Editar contacto" : "Nuevo contacto"}</h4>
+                <Button
+                  icon="pi pi-times"
+                  className="p-button-rounded p-button-text"
+                  aria-label="Cerrar formulario de contacto"
+                  onClick={() => setContactoFormVisible(false)}
+                  disabled={savingContacto}
+                />
+              </div>
+
+              <div className={styles.formGrid}>
+                <div className={styles.formRowFull}>
+                  <label htmlFor="contacto-referencia">Referencia</label>
+                  <InputText
+                    id="contacto-referencia"
+                    value={contactoForm.referencia}
+                    onChange={(e) =>
+                      actualizarContactoCampo("referencia", e.target.value)
+                    }
+                    placeholder="Ej: Asesoramiento General"
+                    autoFocus
+                  />
+                </div>
+
+                <div className={styles.formRow}>
+                  <label htmlFor="contacto-numero">Número</label>
+                  <InputText
+                    id="contacto-numero"
+                    value={contactoForm.numero}
+                    onChange={(e) =>
+                      actualizarContactoCampo("numero", e.target.value)
+                    }
+                    inputMode="numeric"
+                    placeholder="5493834051983"
+                  />
+                  <small className={styles.helpText}>
+                    Se guardan únicamente dígitos para el enlace wa.me.
+                  </small>
+                </div>
+
+                <div className={styles.formRow}>
+                  <label htmlFor="contacto-tipo">Tipo</label>
+                  <Dropdown
+                    id="contacto-tipo"
+                    value={contactoForm.tipo}
+                    options={[{ label: "WhatsApp", value: "whatsapp" }]}
+                    onChange={(e) => actualizarContactoCampo("tipo", e.value)}
+                    placeholder="Seleccionar tipo"
+                  />
+                </div>
+
+                <div className={styles.formRow}>
+                  <label htmlFor="contacto-orden">Orden</label>
+                  <InputText
+                    id="contacto-orden"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={contactoForm.orden}
+                    onChange={(e) =>
+                      actualizarContactoCampo("orden", e.target.value)
+                    }
+                  />
+                </div>
+
+                <div className={styles.contactoEstadoField}>
+                  <InputSwitch
+                    inputId="contacto-activo"
+                    checked={contactoForm.activo}
+                    onChange={(e) =>
+                      actualizarContactoCampo("activo", e.value === true)
+                    }
+                  />
+                  <label htmlFor="contacto-activo">Contacto activo</label>
+                </div>
+              </div>
+
+              <div className={styles.dialogActions}>
+                <Button
+                  label={editingContactoId ? "Actualizar" : "Guardar"}
+                  icon="pi pi-save"
+                  severity="success"
+                  onClick={guardarContacto}
+                  loading={savingContacto}
+                />
+                <Button
+                  label="Cancelar"
+                  icon="pi pi-times"
+                  className="p-button-text"
+                  onClick={() => setContactoFormVisible(false)}
+                  disabled={savingContacto}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className={styles.contactosListHeader}>
+            <div>
+              <span>Contactos registrados</span>
+              <strong>{contactos.length}</strong>
+            </div>
+            <Button
+              icon="pi pi-refresh"
+              label="Recargar"
+              className="p-button-text"
+              onClick={cargarContactosAdmin}
+              loading={loadingContactos}
+            />
+          </div>
+
+          {loadingContactos && (
+            <div className={styles.contactosEmpty}>
+              <ProgressSpinner style={{ width: 32, height: 32 }} />
+              <span>Cargando contactos...</span>
+            </div>
+          )}
+
+          {!loadingContactos && contactos.length === 0 && (
+            <div className={styles.contactosEmpty}>
+              <p>
+                La colección <code>contactos</code> está vacía. Podés cargar
+                los 11 contactos iniciales una sola vez.
+              </p>
+              <Button
+                label="Cargar contactos iniciales"
+                icon="pi pi-download"
+                severity="warning"
+                onClick={cargarContactosDeInicio}
+                loading={cargandoContactosIniciales}
+                disabled={cargandoContactosIniciales}
+              />
+            </div>
+          )}
+
+          {!loadingContactos && contactos.length > 0 && (
+            <div className={styles.contactosList}>
+              {contactos.map((contacto) => (
+                <article key={contacto.id} className={styles.contactoCard}>
+                  <div className={styles.contactoCardMain}>
+                    <div>
+                      <h5>{contacto.referencia || "Sin referencia"}</h5>
+                      <p>{contacto.numero || "Sin número"}</p>
+                    </div>
+                    <div className={styles.contactoCardTags}>
+                      <Tag value={contacto.tipo || "-"} severity="info" />
+                      <Tag
+                        value={contacto.activo ? "Activo" : "Inactivo"}
+                        severity={contacto.activo ? "success" : "warning"}
+                      />
+                      <span className={styles.contactoOrden}>
+                        Orden {contacto.orden || "-"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className={styles.contactoActions}>
+                    <Button
+                      icon="pi pi-pencil"
+                      label="Editar"
+                      className="p-button-sm p-button-outlined"
+                      onClick={() => editarContacto(contacto)}
+                    />
+                    <Button
+                      icon="pi pi-trash"
+                      label="Eliminar"
+                      severity="danger"
+                      className="p-button-sm p-button-outlined"
+                      onClick={() => eliminarMedioContacto(contacto)}
+                    />
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       </Dialog>
 

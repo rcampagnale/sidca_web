@@ -289,6 +289,7 @@ const AppRouter = () => {
           path="/Convenios"
           component={Convenio}
           allowAuthenticated={true}
+          fullBleed
         />
 
         {/* OFICINA DE GESTIÓN - FORMULARIO PÚBLICO */}
@@ -306,9 +307,19 @@ const AppRouter = () => {
 
         <PrivateRoute exact path="/Credencial" component={Credencial} />
 
-        <PrivateRoute exact path="/nosotros" component={Nosotros} />
+        <PrivateRoute
+          exact
+          path="/nosotros"
+          component={Nosotros}
+          fullBleed
+        />
 
-        <PrivateRoute exact path="/contacto" component={Contacto} />
+        <PrivateRoute
+          exact
+          path="/contacto"
+          component={Contacto}
+          fullBleed
+        />
 
         <PrivateRoute exact path="/novedades" component={NovedadesUser} />
 

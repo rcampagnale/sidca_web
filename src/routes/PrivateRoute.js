@@ -10,7 +10,7 @@ const ignoreLayout = [
     '/logout'
 ];
 
-const PrivateRoute = ({ component: Component, ...rest }) => {
+const PrivateRoute = ({ component: Component, fullBleed = false, ...rest }) => {
 
     const dispatch = useDispatch();
     const location = useLocation();
@@ -22,7 +22,7 @@ const PrivateRoute = ({ component: Component, ...rest }) => {
         if (ignoreLayout.includes(rest.location.pathname) || location.search !== '') {
             return (
                 <Route {...rest} render={props => (
-                    <Layout type='Public'>
+                    <Layout type='Public' fullBleed={fullBleed}>
                         <Component {...props} />
                     </Layout>
                 )} />
@@ -36,7 +36,7 @@ const PrivateRoute = ({ component: Component, ...rest }) => {
         }
         return (
             <Route {...rest} render={props => (
-                <Layout type='Private'>
+                <Layout type='Private' fullBleed={fullBleed}>
                     <Component {...props} />
                 </Layout>
             )} />

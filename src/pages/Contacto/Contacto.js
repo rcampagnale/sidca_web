@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import styles from "./styles.module.css";
 import "../../styles/institutional.css";
 import { Button } from "primereact/button";
 import { BsInstagram, BsMessenger } from "react-icons/bs";
+import { listarContactosActivos } from "../../services/contactosService";
 
 const redesSociales = [
   {
@@ -25,54 +26,37 @@ const redesSociales = [
   },
 ];
 
-const contactosWhatsapp = [
-  {
-    label: "Asesoramiento General",
-    href: "https://wa.me/5493834051983",
-  },
-  {
-    label: "Departamento Jurídico",
-    href: "https://wa.me/5493834397239",
-  },
-  {
-    label: "SiDCa Gestión Expediente",
-    href: "https://wa.me/5493834230813",
-  },
-  {
-    label: "SiDCa Turismo",
-    href: "https://wa.me/5493834283151",
-  },
-  {
-    label: "Casa del Docente",
-    href: "https://wa.me/5493834250139",
-  },
-  {
-    label: "SiDCa Radio",
-    href: "https://wa.me/5493834220295",
-  },
-  {
-    label: "Hotelería Interprovincial",
-    href: "https://wa.me/5493835406450",
-  },
-  {
-    label: "Secretaría de Capacitación",
-    href: "https://wa.me/5493834012228",
-  },
-  {
-    label: "Soporte Técnico",
-    href: "https://wa.me/5493832437803",
-  },
-  {
-    label: "Afiliado Adherente",
-    href: "https://wa.me/5493834539754",
-  },
-  {
-    label: "Entrega de Certificados",
-    href: "https://wa.me/5493834325816",
-  },
-];
+const convertirContactosWhatsapp = (contactos = []) =>
+  contactos.map((contacto) => ({
+    label: contacto.referencia,
+    href: `https://wa.me/${contacto.numero}`,
+  }));
 
 const Contacto = () => {
+  const [contactosWhatsapp, setContactosWhatsapp] = useState([]);
+  const [cargandoContactos, setCargandoContactos] = useState(true);
+  const [errorContactos, setErrorContactos] = useState(false);
+
+  const cargarContactos = useCallback(async () => {
+    setCargandoContactos(true);
+    setErrorContactos(false);
+
+    try {
+      const contactosActivos = await listarContactosActivos();
+      setContactosWhatsapp(convertirContactosWhatsapp(contactosActivos));
+    } catch (error) {
+      console.error("No se pudieron cargar los medios de contacto públicos:", error);
+      setContactosWhatsapp([]);
+      setErrorContactos(true);
+    } finally {
+      setCargandoContactos(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarContactos();
+  }, [cargarContactos]);
+
   return (
     <main className={styles.mainSection}>
       <section className={styles.hero}>
@@ -137,21 +121,48 @@ const Contacto = () => {
           </div>
 
           <div className={styles.whatsappGrid}>
-            {contactosWhatsapp.map((contacto) => (
-              <a
-                key={contacto.label}
-                className={styles.whatsappBtn}
-                href={contacto.href}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+            {cargandoContactos && (
+              <div className={styles.contactosStatus} role="status" aria-live="polite">
+                <i className="pi pi-spin pi-spinner" aria-hidden="true" />
+                <span>Cargando contactos...</span>
+              </div>
+            )}
+
+            {!cargandoContactos && errorContactos && (
+              <div className={styles.contactosStatus} role="alert">
+                <span>No pudimos cargar los medios de contacto. Intentá nuevamente.</span>
                 <Button
-                  icon="pi pi-whatsapp"
-                  label={contacto.label}
-                  className={styles.whatsappButton}
+                  label="Reintentar"
+                  icon="pi pi-refresh"
+                  className={styles.retryButton}
+                  onClick={cargarContactos}
                 />
-              </a>
-            ))}
+              </div>
+            )}
+
+            {!cargandoContactos && !errorContactos && contactosWhatsapp.length === 0 && (
+              <p className={styles.contactosStatus} role="status">
+                No hay medios de contacto disponibles en este momento.
+              </p>
+            )}
+
+            {!cargandoContactos &&
+              !errorContactos &&
+              contactosWhatsapp.map((contacto) => (
+                <a
+                  key={contacto.label}
+                  className={styles.whatsappBtn}
+                  href={contacto.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button
+                    icon="pi pi-whatsapp"
+                    label={contacto.label}
+                    className={styles.whatsappButton}
+                  />
+                </a>
+              ))}
           </div>
         </article>
       </section>

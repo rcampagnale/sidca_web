@@ -50,6 +50,190 @@
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
+/* ==============================
+   MEDIOS DE CONTACTO
+   ============================== */
+
+.contactosPanel {
+  display: grid;
+  gap: 1rem;
+}
+
+.contactosIntro,
+.contactosListHeader,
+.contactosFormHeader,
+.contactoCardMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.contactosIntro {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.contactosIntro h4,
+.contactosFormHeader h4 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 1.05rem;
+}
+
+.contactosIntro p {
+  margin: 0.35rem 0 0;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.contactoFormCard {
+  padding: 1rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: #eff6ff;
+}
+
+.contactosFormHeader {
+  margin-bottom: 1rem;
+}
+
+.contactosListHeader {
+  padding-top: 0.5rem;
+}
+
+.contactosListHeader div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+}
+
+.contactosListHeader span {
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.contactosListHeader strong {
+  color: #0f172a;
+  font-size: 1.15rem;
+}
+
+.contactosList {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.contactoCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+
+.contactoCard h5 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 0.98rem;
+}
+
+.contactoCard p {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.88rem;
+}
+
+.contactoCardTags,
+.contactoActions,
+.contactoEstadoField {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.contactoCardTags {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.contactoOrden {
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.contactoActions {
+  flex-shrink: 0;
+}
+
+.contactoEstadoField {
+  align-self: end;
+  min-height: 42px;
+  color: #374151;
+  font-weight: 700;
+}
+
+.contactosEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 150px;
+  padding: 1.25rem;
+  color: #64748b;
+  text-align: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.contactosEmpty p {
+  margin: 0;
+  max-width: 560px;
+  line-height: 1.5;
+}
+
+@media (max-width: 680px) {
+  .contactosIntro,
+  .contactosListHeader,
+  .contactoCard,
+  .contactoCardMain {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .contactosIntro :global(.p-button),
+  .contactoActions :global(.p-button) {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .contactosListHeader :global(.p-button) {
+    align-self: flex-start;
+  }
+
+  .contactoCardTags {
+    justify-content: flex-start;
+  }
+
+  .contactoActions {
+    width: 100%;
+  }
+
+  .contactoEstadoField {
+    align-self: start;
+  }
+}
+
 .asistenciaDialog :global(.p-dropdown-label) {
   overflow: hidden;
   text-overflow: ellipsis;
