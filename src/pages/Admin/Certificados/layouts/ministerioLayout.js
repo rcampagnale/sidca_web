@@ -12,7 +12,10 @@ export const ministerioLayout = {
   },
   certifica: { x: 351.7, y: 147.5, width: 138.5 },
   participante: { x: 101, y: 184, width: 640, maxLines: 2 },
-  actividad: { x: 85, y: 207.9, width: 672 },
+  actividad: { x: 85, y: 207.9, width: 672, maxLines: 2 },
+  // Separación visual entre el bottom real de la actividad y el título.
+  // Se comparte con el renderer PDF para que ambos centros sean equivalentes.
+  activityTitleGap: 4,
   // La caja visual usa 17% desde la izquierda y 66% de ancho. Su posición y
   // altura se calculan dinámicamente según el título; estos valores quedan
   // como fallback visual.
@@ -45,7 +48,7 @@ export const ministerioLayout = {
     family: '"Liberation Sans", Arial, sans-serif',
     boldFamily: '"Liberation Sans", Arial, sans-serif',
     participant: { initial: 13, min: 11, lineHeightFactor: 1.15 },
-    activity: { size: 11.5, lineHeightFactor: 1.2 },
+    activity: { size: 11.5, min: 10.5, maxLines: 2, lineHeightFactor: 1.2 },
     title: { initial: 14.5, min: 10.5, lineHeightFactor: 1.1 },
     body: { size: 12, min: 10.5, lineHeightFactor: 1.2 },
     signerName: { size: 6.5, lineHeightFactor: 1.1 },

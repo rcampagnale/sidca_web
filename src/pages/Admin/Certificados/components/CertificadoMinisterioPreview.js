@@ -83,6 +83,12 @@ const CertificadoMinisterioPreview = ({
     layout.tituloFit?.lineHeight ||
     fonts.title.initial * fonts.title.lineHeightFactor;
   const alturaTitulo = layout.tituloFit?.height || alturaLineaTitulo;
+  const actividadLineas = layout.actividadFit?.lines || [layout.textos?.actividad || ""];
+  const actividadFontSize =
+    layout.actividadFit?.fontSize || fonts.activity.size;
+  const actividadLineHeight =
+    layout.actividadFit?.lineHeight ||
+    actividadFontSize * fonts.activity.lineHeightFactor;
   // El medidor calcula el centro disponible entre la actividad y el primer
   // bloque del cuerpo. La posición se adapta a la altura real del título:
   // una línea queda centrada y dos líneas ocupan el mismo centro sin invadir
@@ -175,7 +181,9 @@ const CertificadoMinisterioPreview = ({
           <p className={styles.participante} style={{ left: cajaParticipante.x, top: cajaParticipante.y, width: cajaParticipante.width, fontSize: `${layout.participanteFit?.fontSize || fonts.participant.initial}px`, lineHeight: `${layout.participanteFit?.lineHeight || fonts.participant.initial * fonts.participant.lineHeightFactor}px` }}>
             {(layout.participanteFit?.lines || ["Que [APELLIDO Y NOMBRE] D.N.I. N° [DNI]"]).map((linea, indice) => <React.Fragment key={`${linea}-${indice}`}>{linea}{indice < (layout.participanteFit?.lines || []).length - 1 && <br />}</React.Fragment>)}
           </p>
-          <p className={styles.actividad} style={{ left: actividad.x, top: actividad.y, width: actividad.width, fontSize: `${fonts.activity.size}px`, lineHeight: `${fonts.activity.size * fonts.activity.lineHeightFactor}px` }}>{layout.textos?.actividad}</p>
+          <p className={styles.actividad} style={{ left: actividad.x, top: actividad.y, width: actividad.width, fontSize: `${actividadFontSize}px`, lineHeight: `${actividadLineHeight}px` }}>
+            {actividadLineas.map((linea, indice) => <React.Fragment key={`${linea}-${indice}`}>{linea}{indice < actividadLineas.length - 1 && <br />}</React.Fragment>)}
+          </p>
           <p className={styles.tituloBox} style={{ fontSize: `${layout.tituloFit?.fontSize || fonts.title.initial}px`, lineHeight: `${tituloLineHeight}px`, "--titulo-top": `${tituloTopPercent}%`, "--titulo-left": `${tituloBox.left}%`, "--titulo-width": `${tituloBox.width}%`, "--titulo-height": `${tituloHeightPercent}%` }}>
             {(layout.tituloFit?.lines || ["“[TÍTULO DE LA CAPACITACIÓN]”"]).map((linea, indice, lineas) => <React.Fragment key={`${linea}-${indice}`}>{linea}{indice < lineas.length - 1 && <br />}</React.Fragment>)}
           </p>

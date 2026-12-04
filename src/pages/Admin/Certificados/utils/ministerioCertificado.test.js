@@ -265,6 +265,60 @@ test("rechaza un título que supera tres líneas incluso en el tamaño mínimo",
   expect(resultado.fits).toBe(false);
 });
 
+test("calcula una actividad corta en una línea", () => {
+  const layout = calcularLayoutMinisterio({
+    certificado: configuracionCanonica,
+    participante: {
+      apellidoNombre: "PRUEBA UNO, USUARIO UNO",
+      dni: "123456789",
+    },
+    mostrarInstitucion: true,
+  });
+
+  expect(layout.actividadFit.fits).toBe(true);
+  expect(layout.actividadFit.lines).toHaveLength(1);
+});
+
+const tipoActividadLarga =
+  "XXII CONGRESO POLÍTICO EDUCATIVO DE LA CONFEDERACIÓN DE EDUCADORES ARGENTINOS (CEA) - EDUCACIÓN PÚBLICA Y DEMOCRACIA";
+
+test("calcula una actividad larga en un máximo de dos líneas", () => {
+  const layout = calcularLayoutMinisterio({
+    certificado: {
+      ...configuracionCanonica,
+      tipoActividad: tipoActividadLarga,
+    },
+    participante: {
+      apellidoNombre: "PRUEBA UNO, USUARIO UNO",
+      dni: "123456789",
+    },
+    mostrarInstitucion: true,
+  });
+
+  expect(layout.actividadFit.fits).toBe(true);
+  expect(layout.actividadFit.lines).toHaveLength(2);
+});
+
+test("valida específicamente una actividad que supera dos líneas", () => {
+  const resultado = validarConfiguracionMinisterio({
+    certificado: {
+      ...configuracionCanonica,
+      tipoActividad: Array.from({ length: 90 }, () => "CONGRESO").join(" "),
+      firmantesMinisterio: firmantesDePrueba,
+    },
+    participante: {
+      apellidoNombre: "PRUEBA UNO, USUARIO UNO",
+      dni: "123456789",
+    },
+    mostrarInstitucion: true,
+  });
+
+  expect(resultado.valid).toBe(false);
+  expect(resultado.errores).toContain(
+    "El tipo de actividad excede el espacio disponible del Modelo Ministerio."
+  );
+});
+
 const configuracionLayoutLargo = {
   ...configuracionCanonica,
   titulo: tituloXxiiCongreso,
@@ -295,6 +349,25 @@ test("permite un cuerpo largo con dictado en dos líneas sin llegar a firmas", (
   expect(layout.textosEntran).toBe(true);
   expect(layout.cuerpoEnZonaSegura).toBe(true);
   expect(layout.cuerpoBottom).toBeLessThanOrEqual(408.1);
+});
+
+test("mantiene segura la zona de firmas con actividad larga y título largo", () => {
+  const layout = calcularLayoutMinisterio({
+    certificado: {
+      ...configuracionLayoutLargo,
+      tipoActividad: tipoActividadLarga,
+    },
+    participante: {
+      apellidoNombre: "PRUEBA UNO, USUARIO UNO",
+      dni: "123456789",
+    },
+    mostrarInstitucion: true,
+  });
+
+  expect(layout.actividadFit.lines.length).toBeLessThanOrEqual(2);
+  expect(layout.tituloFit.lines.length).toBeLessThanOrEqual(3);
+  expect(layout.cuerpoBottom).toBeLessThanOrEqual(408.1);
+  expect(layout.cuerpoEnZonaSegura).toBe(true);
 });
 
 const firmantesDePrueba = [

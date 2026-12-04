@@ -508,6 +508,17 @@ export const calcularLayoutMinisterio = ({
     fontWeight: "400",
     measureText: medida,
   });
+  const actividadFit = fitText({
+    text: textos.actividad,
+    maxWidth: actividad.width,
+    initialFontSize: fonts.activity.size,
+    minFontSize: fonts.activity.min,
+    maxLines: actividad.maxLines,
+    lineHeightFactor: fonts.activity.lineHeightFactor,
+    fontFamily: fonts.family,
+    fontWeight: "400",
+    measureText: medida,
+  });
   const tituloFit = fitText({
     // Las comillas forman parte del texto renderizado y, por lo tanto, de su
     // ancho y altura reales al centrar el bloque.
@@ -564,7 +575,7 @@ export const calcularLayoutMinisterio = ({
     return resultado;
   });
   const limiteInferiorActividad =
-    actividad.y + fonts.activity.size;
+    actividad.y + actividadFit.height / 2 + ministerioLayout.activityTitleGap;
   const limiteSuperiorDictado = cuerpoConY[0]?.y ?? currentY;
   const tituloTop = centrarBloqueVertical({
     limiteInferior: limiteInferiorActividad,
@@ -574,6 +585,7 @@ export const calcularLayoutMinisterio = ({
 
   return {
     participanteFit,
+    actividadFit,
     tituloFit,
     tituloCenterY: tituloTop + tituloFit.height / 2,
     textos,
@@ -585,6 +597,7 @@ export const calcularLayoutMinisterio = ({
       espaciado.cuerpoBottom <= cuerpo.maxBottom + margenRedondeo,
     fits:
       participanteFit.fits &&
+      actividadFit.fits &&
       tituloFit.fits &&
       cuerpoConY.every((bloque) => bloque.fits) &&
       espaciado.cuerpoBottom <= cuerpo.maxBottom + margenRedondeo,
@@ -648,6 +661,9 @@ export const validarConfiguracionMinisterio = ({
   }
   if (!layout.participanteFit?.fits) {
     errores.push("El nombre del participante excede el espacio disponible del Modelo Ministerio.");
+  }
+  if (!layout.actividadFit?.fits) {
+    errores.push("El tipo de actividad excede el espacio disponible del Modelo Ministerio.");
   }
   const etiquetasBloques = {
     dictado: "dictado",
