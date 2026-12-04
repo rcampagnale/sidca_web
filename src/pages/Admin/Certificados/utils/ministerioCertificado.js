@@ -271,6 +271,73 @@ export const fitText = ({
 const centrarBloqueVertical = ({ limiteInferior, limiteSuperior, altura }) =>
   limiteInferior + (limiteSuperior - limiteInferior - altura) / 2;
 
+export const calcularEspaciadoCuerpoMinisterio = ({
+  tituloY,
+  tituloFit,
+  cuerpo,
+  bloques,
+}) => {
+  const separaciones = Math.max(0, bloques.length - 1);
+  const alturaBloques = bloques.reduce(
+    (total, bloque) => total + bloque.height,
+    0
+  );
+  const tituloBottom = tituloY + tituloFit.height;
+  const cuerpoBottomConGapsBase =
+    tituloBottom +
+    cuerpo.gapAfterTitle +
+    alturaBloques +
+    cuerpo.gapBetweenBlocks * separaciones;
+  const compactar =
+    tituloFit.lines.length >= 3 ||
+    bloques.some((bloque) => bloque.lines.length > 1) ||
+    cuerpoBottomConGapsBase >= cuerpo.maxBottom;
+
+  let gapAfterTitle = compactar
+    ? Math.min(cuerpo.gapAfterTitle, cuerpo.compactGapAfterTitle)
+    : cuerpo.gapAfterTitle;
+  const maxGapBetweenBlocks = compactar
+    ? Math.min(cuerpo.gapBetweenBlocks, cuerpo.compactGapBetweenBlocks)
+    : cuerpo.gapBetweenBlocks;
+
+  const calcularGapBetweenBlocks = (gapInicial) => {
+    if (!separaciones) return 0;
+    const espacioDisponible =
+      cuerpo.maxBottom - tituloBottom - gapInicial - alturaBloques;
+    return Math.min(
+      maxGapBetweenBlocks,
+      Math.max(
+        cuerpo.minGapBetweenBlocks,
+        espacioDisponible / separaciones
+      )
+    );
+  };
+
+  let gapBetweenBlocks = calcularGapBetweenBlocks(gapAfterTitle);
+  let cuerpoBottom =
+    tituloBottom +
+    gapAfterTitle +
+    alturaBloques +
+    gapBetweenBlocks * separaciones;
+
+  if (cuerpoBottom >= cuerpo.maxBottom && gapAfterTitle > cuerpo.minGapAfterTitle) {
+    gapAfterTitle = cuerpo.minGapAfterTitle;
+    gapBetweenBlocks = calcularGapBetweenBlocks(gapAfterTitle);
+    cuerpoBottom =
+      tituloBottom +
+      gapAfterTitle +
+      alturaBloques +
+      gapBetweenBlocks * separaciones;
+  }
+
+  return {
+    gapAfterTitle,
+    gapBetweenBlocks,
+    cuerpoBottom,
+    compactado: compactar,
+  };
+};
+
 export const listarNivelesEnCastellano = (niveles) => {
   const seleccionados = new Set(
     (Array.isArray(niveles) ? niveles : [])
@@ -455,34 +522,45 @@ export const calcularLayoutMinisterio = ({
     measureText: medida,
   });
   const definicionBloques = [
-    { contenido: textos.dictado, maxLines: 1 },
-    { contenido: textos.duracion, maxLines: 1 },
-    { contenido: textos.niveles, maxLines: 1 },
+    { clave: "dictado", contenido: textos.dictado, maxLines: 2 },
+    { clave: "duracion", contenido: textos.duracion, maxLines: 2 },
+    { clave: "niveles", contenido: textos.niveles, maxLines: 1 },
     {
+      clave: "auspicio",
       contenido: textos.auspicio,
       maxLines: 2,
       preferredBreakBefore: "el Ministerio de Educación y Trabajo",
     },
-    { contenido: textos.expedicion, maxLines: 1 },
+    { clave: "expedicion", contenido: textos.expedicion, maxLines: 2 },
   ];
   const bloques = definicionBloques
     .filter(({ contenido }) => Boolean(contenido))
-    .map(({ contenido, maxLines, preferredBreakBefore }) => fitText({
-      text: contenido,
-      maxWidth: cuerpo.width,
-      initialFontSize: fonts.body.size,
-      minFontSize: fonts.body.min,
-      maxLines,
-      lineHeightFactor: fonts.body.lineHeightFactor,
-      fontFamily: fonts.family,
-      fontWeight: "400",
-      preferredBreakBefore,
-      measureText: medida,
+    .map(({ clave, contenido, maxLines, preferredBreakBefore }) => ({
+      clave,
+      ...fitText({
+        text: contenido,
+        maxWidth: cuerpo.width,
+        initialFontSize: fonts.body.size,
+        minFontSize: fonts.body.min,
+        maxLines,
+        lineHeightFactor: fonts.body.lineHeightFactor,
+        fontFamily: fonts.family,
+        fontWeight: "400",
+        preferredBreakBefore,
+        measureText: medida,
+      }),
     }));
-  let currentY = titulo.y + tituloFit.height + cuerpo.gapAfterTitle;
+  const espaciado = calcularEspaciadoCuerpoMinisterio({
+    tituloY: titulo.y,
+    tituloFit,
+    cuerpo,
+    bloques,
+  });
+  const margenRedondeo = 0.1;
+  let currentY = titulo.y + tituloFit.height + espaciado.gapAfterTitle;
   const cuerpoConY = bloques.map((bloque) => {
     const resultado = { ...bloque, y: currentY };
-    currentY += bloque.height + cuerpo.gapBetweenBlocks;
+    currentY += bloque.height + espaciado.gapBetweenBlocks;
     return resultado;
   });
   const limiteInferiorActividad =
@@ -500,11 +578,16 @@ export const calcularLayoutMinisterio = ({
     tituloCenterY: tituloTop + tituloFit.height / 2,
     textos,
     cuerpo: cuerpoConY,
-    cuerpoBottom: currentY - cuerpo.gapBetweenBlocks,
+    cuerpoBottom: espaciado.cuerpoBottom,
+    cuerpoSpacing: espaciado,
+    textosEntran: cuerpoConY.every((bloque) => bloque.fits),
+    cuerpoEnZonaSegura:
+      espaciado.cuerpoBottom <= cuerpo.maxBottom + margenRedondeo,
     fits:
-      participanteFit.fits && tituloFit.fits &&
+      participanteFit.fits &&
+      tituloFit.fits &&
       cuerpoConY.every((bloque) => bloque.fits) &&
-      currentY - cuerpo.gapBetweenBlocks < cuerpo.maxBottom,
+      espaciado.cuerpoBottom <= cuerpo.maxBottom + margenRedondeo,
   };
 };
 
@@ -557,13 +640,29 @@ export const validarConfiguracionMinisterio = ({
     participante,
     mostrarInstitucion,
   });
+  if (Array.isArray(layout.errores)) {
+    errores.push(...layout.errores);
+  }
   if (!layout.tituloFit?.fits) {
     errores.push("El nombre de la capacitación excede el espacio disponible del Modelo Ministerio.");
   }
   if (!layout.participanteFit?.fits) {
     errores.push("El nombre del participante excede el espacio disponible del Modelo Ministerio.");
   }
-  if (layout.cuerpo && !layout.fits) {
+  const etiquetasBloques = {
+    dictado: "dictado",
+    duracion: "duración",
+    niveles: "niveles educativos",
+    auspicio: "auspicio",
+    expedicion: "expedición",
+  };
+  const bloqueInvalido = layout.cuerpo?.find((bloque) => !bloque.fits);
+  if (bloqueInvalido) {
+    errores.push(
+      `El texto de ${etiquetasBloques[bloqueInvalido.clave] || "contenido"} excede el espacio disponible del Modelo Ministerio.`
+    );
+  }
+  if (layout.cuerpo && layout.cuerpoEnZonaSegura === false) {
     errores.push("El cuerpo del certificado invade la zona reservada para las firmas.");
   }
 

@@ -16,13 +16,17 @@ export const ministerioLayout = {
   // La caja visual usa 17% desde la izquierda y 66% de ancho. Su posición y
   // altura se calculan dinámicamente según el título; estos valores quedan
   // como fallback visual.
-  titulo: { x: 143.14, y: 234.5, width: 555.72, maxLines: 2 },
+  titulo: { x: 143.14, y: 234.5, width: 555.72, maxLines: 3 },
   tituloBox: { left: 17, top: 35.5, width: 66, height: 5.2 },
   cuerpo: {
     x: 85,
     width: 672,
     gapAfterTitle: 8,
     gapBetweenBlocks: 10,
+    compactGapAfterTitle: 6,
+    compactGapBetweenBlocks: 7,
+    minGapAfterTitle: 4.5,
+    minGapBetweenBlocks: 5.5,
     // El último renglón queda 12 pt antes de la imagen de firmas (420 pt).
     // El margen evita rechazar títulos de dos líneas por redondeo del cálculo.
     maxBottom: 408,
@@ -42,7 +46,7 @@ export const ministerioLayout = {
     boldFamily: '"Liberation Sans", Arial, sans-serif',
     participant: { initial: 13, min: 11, lineHeightFactor: 1.15 },
     activity: { size: 11.5, lineHeightFactor: 1.2 },
-    title: { initial: 14.5, min: 11.5, lineHeightFactor: 1.1 },
+    title: { initial: 14.5, min: 10.5, lineHeightFactor: 1.1 },
     body: { size: 12, min: 10.5, lineHeightFactor: 1.2 },
     signerName: { size: 6.5, lineHeightFactor: 1.1 },
     signerDetail: { size: 5.5, lineHeightFactor: 1.12 },
