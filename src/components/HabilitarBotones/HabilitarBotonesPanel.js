@@ -31,6 +31,7 @@ import { db } from "../../firebase/firebase-config";
 import styles from "./habilitarbotones.module.css";
 
 import ModalConstanciasCertificados from "./modales/ModalConstanciasCertificados";
+import DelegadosDepartamentales from "../../pages/Admin/botones/DelegadosDepartamentales/DelegadosDepartamentales";
 
 import { useQRSync } from "./qr/useQRSync.js";
 import QRSessionPanel from "./qr/QRSessionPanel.js";
@@ -306,6 +307,8 @@ const HabilitarBotonesPanel = () => {
      ===================================================== */
 
   const [visibleDialogContactos, setVisibleDialogContactos] = useState(false);
+  const [visibleDialogDelegadosDepartamentales, setVisibleDialogDelegadosDepartamentales] =
+    useState(false);
   const [contactos, setContactos] = useState([]);
   const [loadingContactos, setLoadingContactos] = useState(false);
   const [savingContacto, setSavingContacto] = useState(false);
@@ -1850,6 +1853,13 @@ const HabilitarBotonesPanel = () => {
           severity="success"
           onClick={abrirDialogContactos}
         />
+
+        <Button
+          label="Delegados Departamentales"
+          icon="pi pi-map-marker"
+          severity="warning"
+          onClick={() => setVisibleDialogDelegadosDepartamentales(true)}
+        />
       </div>
 
       {/* MODAL GESTION DELEGADOS */}
@@ -2456,6 +2466,11 @@ const HabilitarBotonesPanel = () => {
           )}
         </section>
       </Dialog>
+
+      <DelegadosDepartamentales
+        visible={visibleDialogDelegadosDepartamentales}
+        onHide={() => setVisibleDialogDelegadosDepartamentales(false)}
+      />
 
       {/* MODAL ASISTENCIA / QR */}
       <Dialog
